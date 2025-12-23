@@ -1,0 +1,23 @@
+# samconfig.toml - SAM deployment configuration
+# Copy this to samconfig.toml and fill in your values
+
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "twilio-app"
+resolve_s3 = true
+s3_prefix = "twilio-app"
+region = "us-east-1"
+confirm_changeset = false
+capabilities = "CAPABILITY_IAM"
+
+parameter_overrides = [
+    "TwilioAccountSid=xxxxxxxxxxxxxxxxxxx",
+    "TwilioAuthToken=xxxxxxxxxxxxxxxxxxxxxxxx",
+    "TwilioNumber=+123456789",
+    "PersonalNumber=+987654321",
+    "ApiKey=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+]
+
+[default.build.parameters]
+use_container = false

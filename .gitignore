@@ -1,0 +1,4 @@
+apikey.txt
+outputs.txt
+samconfig.toml
+.aws-sam/*

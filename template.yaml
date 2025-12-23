@@ -1,0 +1,147 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Twilio Call & SMS Forwarding App (Secured)
+
+Parameters:
+  TwilioAccountSid:
+    Type: String
+    Description: Your Twilio Account SID
+  TwilioAuthToken:
+    Type: String
+    Description: Your Twilio Auth Token (used for signature validation)
+    NoEcho: true
+  TwilioNumber:
+    Type: String
+    Description: Your Twilio phone number (E.164 format, e.g., +12025551234)
+  PersonalNumber:
+    Type: String
+    Description: Your personal phone number (E.164 format)
+  ApiKey:
+    Type: String
+    Description: API key for protecting your own endpoints (generate a random string)
+    NoEcho: true
+    Default: ""
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.12
+    MemorySize: 256
+
+Resources:
+  # DynamoDB Table for storing state
+  TwilioStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: twilio-app-state
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+
+  # Lambda Function
+  TwilioFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: twilio-forwarding-app
+      CodeUri: .
+      Handler: lambda_function.lambda_handler
+      Environment:
+        Variables:
+          TWILIO_ACCOUNT_SID: !Ref TwilioAccountSid
+          TWILIO_AUTH_TOKEN: !Ref TwilioAuthToken
+          TWILIO_NUMBER: !Ref TwilioNumber
+          PERSONAL_NUMBER: !Ref PersonalNumber
+          DYNAMODB_TABLE: !Ref TwilioStateTable
+          API_KEY: !Ref ApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TwilioStateTable
+      Events:
+        # Health check
+        HealthCheck:
+          Type: Api
+          Properties:
+            Path: /
+            Method: GET
+        
+        # SMS endpoints
+        SmsIncoming:
+          Type: Api
+          Properties:
+            Path: /sms/incoming
+            Method: POST
+        SmsSend:
+          Type: Api
+          Properties:
+            Path: /sms/send
+            Method: POST
+        SmsReplyLast:
+          Type: Api
+          Properties:
+            Path: /sms/reply-last
+            Method: POST
+        SmsLastSender:
+          Type: Api
+          Properties:
+            Path: /sms/last-sender
+            Method: GET
+        
+        # Voice endpoints
+        VoiceIncoming:
+          Type: Api
+          Properties:
+            Path: /voice/incoming
+            Method: POST
+        VoiceOutboundMenu:
+          Type: Api
+          Properties:
+            Path: /voice/outbound-menu
+            Method: POST
+        VoiceConnectOutbound:
+          Type: Api
+          Properties:
+            Path: /voice/connect-outbound
+            Method: POST
+        VoiceCallLastSender:
+          Type: Api
+          Properties:
+            Path: /voice/call-last-sender
+            Method: POST
+        VoiceApiConnect:
+          Type: Api
+          Properties:
+            Path: /voice/api-connect
+            Method: POST
+        
+        # API endpoints
+        ApiCall:
+          Type: Api
+          Properties:
+            Path: /api/call
+            Method: POST
+        ApiCallLast:
+          Type: Api
+          Properties:
+            Path: /api/call-last
+            Method: POST
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+  
+  VoiceWebhook:
+    Description: Set this as your Twilio Voice webhook
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/voice/outbound-menu"
+  
+  SmsWebhook:
+    Description: Set this as your Twilio SMS webhook
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/sms/incoming"
+  
+  SecurityNote:
+    Description: Security information
+    Value: "Twilio webhooks are protected by X-Twilio-Signature validation. API endpoints require X-API-Key header."
