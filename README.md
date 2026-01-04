@@ -5,7 +5,7 @@ Forward calls/SMS through Twilio with caller ID masking. Secured with Twilio sig
 ## Features
 - Forward incoming SMS to your phone
 - Forward incoming calls to your phone  
-- Make outbound calls showing your Twilio number (not your real number)
+- Call back the last caller by dialing your Twilio number
 - Reply to last SMS sender via API
 - Call last SMS sender via API
 
@@ -39,8 +39,6 @@ aws configure
 
 ### 3. Deploy
 ```bash
-cd twilio_lambda_secure
-
 # Generate API key
 openssl rand -hex 32
 
@@ -83,8 +81,8 @@ Set both to **POST**.
 
 ### Automatic (via Twilio webhooks)
 - **Someone texts your Twilio number** → Forwarded to your phone
-- **Someone calls your Twilio number** → Rings your phone
-- **You call your Twilio number** → Dial pad to call anyone (they see Twilio number)
+- **Someone calls your Twilio number** → Rings your phone (their number stored as last caller)
+- **You call your Twilio number** → Automatically calls back the last caller (they see your Twilio number)
 
 ### API (requires X-API-Key header)
 ```bash
@@ -99,6 +97,12 @@ curl -X POST https://YOUR_API/sms/reply-last \
   -H "X-API-Key: YOUR_KEY" \
   -H "Content-Type: application/json" \
   -d '{"body": "Thanks for your message"}'
+
+# Call any number (calls your phone first, then connects)
+curl -X POST https://YOUR_API/api/call \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"to": "+1234567890"}'
 
 # Call last person who texted (calls your phone first, then connects)
 curl -X POST https://YOUR_API/api/call-last \
