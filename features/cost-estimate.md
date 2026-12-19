@@ -1,5 +1,7 @@
 # Report: monthly cost estimate and savings
 
+**Status: DONE, NEEDS VERIFICATION (2026-12-19).** Estimate refined for the owner's actual usage (mainly voice, a little SMS, Canadian numbers, 10-15 calls a month of 10-15 minutes each). The figures below were the first-pass US estimate. For the final Canadian-rate estimate and its sources, see "Cost model" in `CLAUDE.md`. Still to verify: the billing increment, whether Canada requires SMS registration, and the actual rates against the Twilio console usage export.
+
 Source: cost agent. Read `template.yaml`, `CLAUDE.md`, `README.md` and the handlers. No files were changed. Prices come from Twilio's published US pages and search snippets fetched on 2026-12-19; Twilio says prices can change without notice, and cached copies of the voice page disagreed. Confirm voice rates and 10DLC fees in your own console.
 
 **Cost is almost entirely Twilio.** AWS is pennies. The README's "~$4/month" only covers AWS, so it understates the real total. Inbound calls are billed twice because every forward is bridged.

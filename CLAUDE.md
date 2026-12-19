@@ -47,6 +47,37 @@ SAM parameters (in `samconfig.toml` `parameter_overrides`) map to Lambda environ
 - `samconfig.toml`, `apikey.txt`, `outputs.txt` and `.aws-sam/` are gitignored. `samconfig.toml` holds real secrets in plain text. Never commit it, and never put real values into `samconfig.toml.example` or the README.
 - `NoEcho` only hides the values in CloudFormation. They are still plain-text Lambda env vars.
 
+## Cost model
+
+Expected usage: mainly voice (recruiter screenings), a little SMS, 10-15 calls a month of 10-15 minutes each. Both the Twilio and personal numbers are Canadian. **Status: done, needs verification** (see "Not confirmed" below). Full first-pass report: `features/cost-estimate.md`.
+
+**Estimate: about $4-6.50 a month, most likely ~$5.** Almost all of it is Twilio. AWS is under $0.05 a month.
+
+| Item | Rate (USD) | Monthly |
+|---|---|---|
+| Canadian local number | $1.15/mo | $1.15 |
+| Forwarded call | inbound $0.0085/min + outbound $0.0140/min = $0.0225/min | ~$2.25 (10 x 10 min) to ~$5.05 (15 x 15 min) |
+| SMS | $0.0083/segment each way, plus $0.0064-0.0087 carrier fee on outbound | ~$0.25 for ~20 texts |
+| AWS (Lambda, API Gateway, DynamoDB, logs) | | < $0.05 |
+
+Reasoning:
+- **Every forwarded call bills two legs** (caller to the Twilio number, then the `<Dial>` to `PERSONAL_NUMBER`). That bridge is the main cost, and it is inherent to hiding the personal number. `/api/call` and `/api/call-last` are two outbound legs instead (~$0.028/min on US rates).
+- **At this usage, call minutes dominate.** Number rental is a small fixed cost. Switching to an HTTP API, shrinking Lambda memory or moving to arm64 saves fractions of a cent, so don't bother.
+- **Worth doing for privacy, not cost:** set CloudWatch log retention (the template sets none, so logs are kept forever) and stop logging the full event.
+- Toll-free would cost more ($2.15/mo, $0.0220/min inbound) and needs verification.
+
+Not confirmed (don't state these as fact):
+- **Billing increment.** The pricing pages don't say whether calls bill per minute or per second. Rounding up to the next minute on each leg is an assumption and would raise the high scenario slightly.
+- **SMS registration in Canada.** No registration or campaign fee is listed for Canadian local numbers, but the pages don't say whether Canada requires any. The US A2P 10DLC fees (~$2/mo plus ~$19.50 one-time) are assumed not to apply, but this was not verified. Toll-free numbers in Canada do need verification.
+- **Landline vs mobile.** The voice page gives no split, so no mobile surcharge is assumed. Calls to Yukon are $0.1525/min.
+- Rates are list prices as of Dec 2026 and may change without notice. For an exact figure, use the Twilio console usage export (Monitor -> Usage, Monitor -> Logs -> Calls).
+
+Sources (Twilio pricing pages, read 2026-12-19):
+- Voice, Canada: https://www.twilio.com/en-us/voice/pricing/ca ("current as of December 2026")
+- SMS and phone numbers, Canada: https://www.twilio.com/en-us/sms/pricing/ca ("current as of November 2026")
+- Toll-free verification: https://www.twilio.com/en-us/phone-numbers/toll-free (read via a summary; the page was truncated)
+- `https://www.twilio.com/en-us/phone-numbers/pricing/ca` returns 404. Number prices come from the voice and SMS pages.
+
 ## Architecture notes and gotchas
 
 - **To add an endpoint, change two places:** add a `(METHOD, path)` entry to `ROUTES` in `lambda_function.py` and an `Events` entry in `template.yaml`. If you skip the template entry, API Gateway never routes the request to the Lambda.
